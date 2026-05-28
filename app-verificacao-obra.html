@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ObraCheck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #1A8F5C;
+    --green-light: #E8F7F0;
+    --green-mid: #C0E8D4;
+    --green-dark: #0F5C3A;
+    --amber: #E07B2A;
+    --amber-light: #FDF3E7;
+    --red: #D94040;
+    --red-light: #FBEAEA;
+    --bg: #F5F4F0;
+    --surface: #FFFFFF;
+    --surface2: #F0EFE9;
+    --border: rgba(0,0,0,0.08);
+    --border-strong: rgba(0,0,0,0.14);
+    --text: #1A1A18;
+    --text2: #5C5C58;
+    --text3: #9C9A94;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  html, body {
+    height: 100%;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── SHELL ── */
+  .shell {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 430px;
+    margin: 0 auto;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+    animation: fadeUp 0.22s ease;
+  }
+  .screen.active { display: flex; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── STATUS BAR ── */
+  .status-bar {
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .signal-bars { display: flex; gap: 2px; align-items: flex-end; }
+  .signal-bars span {
+    width: 3px;
+    background: var(--text2);
+    border-radius: 1px;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--surface);
+    padding: 14px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .topbar-row { display: flex; align-items: center; justify-content: space-between; }
+  .topbar h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+  .topbar .sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .back-btn {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 14px; color: var(--green); font-weight: 500;
+    background: none; border: none; cursor: pointer; padding: 0;
+  }
+  .back-btn svg { width: 16px; height: 16px; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--surface2); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  /* ── SCROLL AREA ── */
+  .scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 16px 100px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .scroll::-webkit-scrollbar { display: none; }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+    flex-shrink: 0;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; gap: 3px;
+    background: none; border: none; cursor: pointer;
+    padding: 4px 0;
+  }
+  .nav-item svg { width: 22px; height: 22px; stroke: var(--text3); }
+  .nav-item span { font-size: 10px; color: var(--text3); font-weight: 500; }
+  .nav-item.active svg { stroke: var(--green); }
+  .nav-item.active span { color: var(--green); }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .card:active { transform: scale(0.985); }
+  .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .card-title { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; }
+  .card-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .card-meta { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 500; padding: 3px 9px;
+    border-radius: 20px;
+  }
+  .badge svg { width: 11px; height: 11px; }
+  .badge-warn { background: var(--amber-light); color: var(--amber); }
+  .badge-ok   { background: var(--green-light); color: var(--green-dark); }
+  .badge-info { background: #EEF4FF; color: #2D5FBE; }
+  .badge-red  { background: var(--red-light); color: var(--red); }
+
+  /* ── PROGRESS ── */
+  .progress { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; margin: 8px 0 4px; }
+  .progress-fill { height: 100%; border-radius: 2px; background: var(--green); transition: width 0.4s; }
+  .progress-label { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-size: 11px; font-weight: 600; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 0.07em;
+    margin: 18px 0 10px;
+  }
+
+  /* ── CHECK ITEMS ── */
+  .check-list { display: flex; flex-direction: column; gap: 2px; }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .check-item.checked { border-color: var(--green-mid); background: var(--green-light); }
+  .checkbox {
+    width: 20px; height: 20px; border-radius: 6px;
+    border: 1.5px solid var(--border-strong);
+    flex-shrink: 0; margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .check-item.checked .checkbox {
+    background: var(--green); border-color: var(--green);
+  }
+  .checkbox svg { width: 12px; height: 12px; stroke: white; display: none; }
+  .check-item.checked .checkbox svg { display: block; }
+  .check-label { font-size: 14px; line-height: 1.4; }
+  .check-item.checked .check-label { color: var(--text2); }
+
+  /* ── PHOTO GRID ── */
+  .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+  .photo-slot {
+    aspect-ratio: 4/3; border-radius: var(--radius-sm);
+    border: 1.5px dashed var(--border-strong);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; cursor: pointer; background: var(--surface);
+    transition: all 0.15s;
+  }
+  .photo-slot:active { transform: scale(0.96); }
+  .photo-slot svg { width: 24px; height: 24px; stroke: var(--text3); }
+  .photo-slot span { font-size: 11px; color: var(--text3); }
+  .photo-slot.filled {
+    border-style: solid; border-color: var(--green-mid);
+    background: var(--green-light);
+  }
+  .photo-slot.filled svg { stroke: var(--green); }
+  .photo-slot.filled span { color: var(--green-dark); font-weight: 500; }
+  .photo-geo { font-size: 10px; color: var(--text3); font-family: var(--mono); display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+  .geo-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+  /* ── BUTTONS ── */
+  .btn {
+    width: 100%; padding: 14px; border-radius: var(--radius-sm);
+    font-size: 15px; font-weight: 600; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: opacity 0.15s, transform 0.1s;
+    font-family: var(--font);
+  }
+  .btn:active { transform: scale(0.98); opacity: 0.85; }
+  .btn-primary { background: var(--green); color: white; }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border-strong); }
+  .btn-approve { background: var(--green-light); color: var(--green-dark); font-size: 14px; }
+  .btn-reject  { background: var(--red-light);  color: var(--red);        font-size: 14px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-row .btn { flex: 1; }
+  .btn svg { width: 18px; height: 18px; }
+
+  /* ── NOTIF CARDS ── */
+  .notif-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .notif-dot-row { display: flex; gap: 10px; align-items: flex-start; }
+  .notif-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex-shrink: 0; margin-top: 5px; }
+  .notif-dot.read { background: var(--text3); }
+  .notif-body { flex: 1; }
+  .notif-title { font-size: 14px; font-weight: 600; }
+  .notif-sub { font-size: 13px; color: var(--text2); margin-top: 3px; line-height: 1.4; }
+  .notif-time { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 4px; }
+  .mini-photos { display: flex; gap: 4px; margin-top: 8px; }
+  .mini-photo {
+    width: 48px; height: 36px; border-radius: 6px;
+    background: var(--green-light); border: 1px solid var(--green-mid);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mini-photo svg { width: 16px; height: 16px; stroke: var(--green); }
+
+  /* ── HISTORICO ── */
+  .hist-item {
+    display: flex; gap: 12px; padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .hist-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .hist-icon.ok { background: var(--green-light); }
+  .hist-icon.ok svg { stroke: var(--green); }
+  .hist-icon.pend { background: var(--amber-light); }
+  .hist-icon.pend svg { stroke: var(--amber); }
+  .hist-info { flex: 1; }
+  .hist-title { font-size: 14px; font-weight: 500; }
+  .hist-meta { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .hist-time { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 3px; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: white; padding: 10px 18px;
+    border-radius: 20px; font-size: 13px; font-weight: 500;
+    opacity: 0; transition: all 0.25s; white-space: nowrap;
+    pointer-events: none; z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── HEADER LOGO ── */
+  .logo { font-size: 18px; font-weight: 600; letter-spacing: -0.5px; }
+  .logo span { color: var(--green); }
+
+  /* ── SUMMARY BAR ── */
+  .summary-bar {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px; margin-bottom: 16px;
+  }
+  .summary-cell {
+    background: var(--surface); border-radius: var(--radius-sm);
+    border: 1px solid var(--border); padding: 10px 12px; text-align: center;
+  }
+  .summary-num { font-size: 22px; font-weight: 600; }
+  .summary-label { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+  /* ── PENDENCIA MODAL ── */
+  .modal-overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.4);
+    z-index: 50; display: none; align-items: flex-end;
+    animation: fadeIn 0.18s;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 20px 20px 0 0;
+    padding: 20px 20px max(20px,env(safe-area-inset-bottom));
+    width: 100%;
+    animation: slideUp 0.22s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(40px); } to { transform: translateY(0); } }
+  .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+  .modal textarea {
+    width: 100%; padding: 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong); font-family: var(--font);
+    font-size: 14px; resize: none; height: 80px; color: var(--text);
+    background: var(--surface2); outline: none;
+  }
+  .modal textarea:focus { border-color: var(--green); }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- MODAL PENDÊNCIA -->
+  <div class="modal-overlay" id="pendModal">
+    <div class="modal">
+      <div class="modal-title">Reportar pendência</div>
+      <textarea placeholder="Descreva o problema encontrado..."></textarea>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="sendPend()">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Enviar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       TELA 1: LISTA DE OBRAS
+  ══════════════════════════════════════ -->
+  <div class="screen active" id="screen-obras">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="status-icons">
+        <div class="signal-bars">
+          <span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span><span style="height:13px"></span>
+        </div>
+        <svg width="15" height="12" viewBox="0 0 15 12" fill="none"><path d="M7.5 10.5L7.5 10.5M4.5 7.5C5.35 6.65 6.37 6.25 7.5 6.25C8.63 6.25 9.65 6.65 10.5 7.5M1.5 4.5C3.17 2.83 5.22 2 7.5 2C9.78 2 11.83 2.83 13.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <svg width="22" height="12" viewBox="0 0 22 12" fill="none"><rect x="1" y="1" width="18" height="10" rx="2" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="2.5" width="13" height="7" rx="1" fill="currentColor"/><path d="M20 4.5V7.5C20.83 7.2 21.5 6.5 21.5 6C21.5 5.5 20.83 4.8 20 4.5Z" fill="currentColor"/></svg>
+      </div>
+    </div>
+    <div class="topbar">
+      <div class="topbar-row">
+        <div>
+          <div class="logo">Obra<span>Check</span></div>
+          <div class="sub">Olá, Carlos</div>
+        </div>
+        <button class="icon-btn" onclick="goAlert()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><circle cx="18" cy="6" r="3" fill="#D94040" stroke="none"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <div class="summary-bar">
+        <div class="summary-cell">
+          <div class="summary-num">3</div>
+          <div class="summary-label">Obras ativas</div>
+        </div>
+        <div class="summary-cell">
+          <div class="summary-num" style="color:var(--amber)">1</div>
+          <div class="summary-label">Pendentes</div>
+        </div>
+        <div class="summary-cell">
+          <div class="summary-num" style="color:var(--green)">12</div>
+          <div class="summary-label">Aprovadas</div>
+        </div>
+      </div>
+
+      <div class="section-title">Suas obras</div>
+
+      <div class="card" onclick="goChecklist()">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Residencial Vila Nova</div>
+            <div class="card-sub">Alvenaria — bloco B</div>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="progress"><div class="progress-fill" style="width:68%"></div></div>
+        <div class="progress-label">68% concluído</div>
+        <div style="margin-top:8px">
+          <span class="badge badge-warn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Verificação pendente
+          </span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Comercial Bela Vista</div>
+            <div class="card-sub">Instalações elétricas</div>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="progress"><div class="progress-fill" style="width:42%"></div></div>
+        <div class="progress-label">42% concluído</div>
+        <div style="margin-top:8px">
+          <span class="badge badge-ok">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Em dia
+          </span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Galpão Industrial KL</div>
+            <div class="card-sub">Fundação</div>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="progress"><div class="progress-fill" style="width:90%"></div></div>
+        <div class="progress-label">90% concluído</div>
+        <div style="margin-top:8px">
+          <span class="badge badge-info">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            Aguardando gestor
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" onclick="goObras()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Obras</span>
+      </button>
+      <button class="nav-item" onclick="goAlert()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Alertas</span>
+      </button>
+      <button class="nav-item" onclick="goHist()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Histórico</span>
+      </button>
+      <button class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Perfil</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       TELA 2: CHECKLIST
+  ══════════════════════════════════════ -->
+  <div class="screen" id="screen-checklist">
+    <div class="status-bar">
+      <span>9:43</span>
+      <div class="status-icons">
+        <div class="signal-bars">
+          <span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span><span style="height:13px"></span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar">
+      <div class="topbar-row">
+        <button class="back-btn" onclick="goObras()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          Obras
+        </button>
+        <button class="icon-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+        </button>
+      </div>
+      <div style="margin-top:10px">
+        <h1 style="font-size:18px;font-weight:600;letter-spacing:-0.3px">Verificação de etapa</h1>
+        <div class="sub">Alvenaria · Vila Nova bloco B</div>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <div class="section-title">Itens obrigatórios</div>
+      <div class="check-list" id="checkList">
+        <div class="check-item checked" onclick="toggleCheck(this)">
+          <div class="checkbox"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <span class="check-label">Prumo e nível conferidos</span>
+        </div>
+        <div class="check-item checked" onclick="toggleCheck(this)">
+          <div class="checkbox"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <span class="check-label">Espessura das juntas dentro do padrão</span>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="checkbox"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <span class="check-label">Vergas e contravergas instaladas</span>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="checkbox"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <span class="check-label">Amarração de fiadas executada corretamente</span>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="checkbox"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <span class="check-label">Espaçamento entre tijolos uniforme</span>
+        </div>
+        <div class="check-item" onclick="toggleCheck(this)">
+          <div class="checkbox"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <span class="check-label">Ancoragem na estrutura de concreto verificada</span>
+        </div>
+      </div>
+
+      <div class="section-title">Registros fotográficos</div>
+      <div class="photo-grid">
+        <div class="photo-slot filled" onclick="simPhoto(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Foto adicionada</span>
+        </div>
+        <div class="photo-slot filled" onclick="simPhoto(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Foto adicionada</span>
+        </div>
+        <div class="photo-slot" onclick="simPhoto(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Tirar foto</span>
+        </div>
+        <div class="photo-slot" onclick="simPhoto(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Tirar foto</span>
+        </div>
+      </div>
+      <div class="photo-geo">
+        <div class="geo-dot"></div>
+        <span id="photoCount">2 de 4 fotos · GPS ativo · -30.031°, -51.230°</span>
+      </div>
+
+      <div style="margin-top:20px">
+        <button class="btn btn-primary" id="submitBtn" onclick="submitChecklist()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Enviar para aprovação
+        </button>
+        <button class="btn btn-ghost" style="margin-top:8px" onclick="openModal()">Reportar pendência</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       TELA 3: APROVAÇÕES (GESTOR)
+  ══════════════════════════════════════ -->
+  <div class="screen" id="screen-alertas">
+    <div class="status-bar">
+      <span>9:51</span>
+      <div class="status-icons">
+        <div class="signal-bars">
+          <span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span><span style="height:13px"></span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar">
+      <div class="topbar-row">
+        <div>
+          <h1 style="font-size:20px;font-weight:600;letter-spacing:-0.3px">Pendentes</h1>
+          <div class="sub">2 aguardando aprovação</div>
+        </div>
+        <button class="icon-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <div class="notif-card" id="notif1">
+        <div class="notif-dot-row">
+          <div class="notif-dot"></div>
+          <div class="notif-body">
+            <div class="notif-title">Alvenaria — Vila Nova B</div>
+            <div class="notif-sub">Carlos enviou checklist com 4 fotos geolocalizadas · 6/6 itens marcados</div>
+            <div class="notif-time">há 3 min · -30.031°, -51.230°</div>
+            <div class="mini-photos" style="margin-top:8px">
+              <div class="mini-photo"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+              <div class="mini-photo"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+              <div class="mini-photo"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+              <div style="width:48px;height:36px;border-radius:6px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--text3)">+1</div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-approve" onclick="approveNotif('notif1','Etapa aprovada')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polyline points="20 6 9 17 4 12"/></svg>
+                Aprovar etapa
+              </button>
+              <button class="btn btn-reject" onclick="rejectNotif('notif1')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                Rejeitar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="notif-card" id="notif2" style="opacity:0.7">
+        <div class="notif-dot-row">
+          <div class="notif-dot"></div>
+          <div class="notif-body">
+            <div class="notif-title">Fundação — Galpão KL</div>
+            <div class="notif-sub">Marcos enviou checklist com 3 fotos · 5/6 itens</div>
+            <div class="notif-time">há 1h · -30.035°, -51.226°</div>
+            <div class="btn-row" style="margin-top:10px">
+              <button class="btn btn-approve" onclick="approveNotif('notif2','Etapa aprovada')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polyline points="20 6 9 17 4 12"/></svg>
+                Aprovar etapa
+              </button>
+              <button class="btn btn-reject" onclick="rejectNotif('notif2')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                Rejeitar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="goObras()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Obras</span>
+      </button>
+      <button class="nav-item active" onclick="goAlert()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Alertas</span>
+      </button>
+      <button class="nav-item" onclick="goHist()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Histórico</span>
+      </button>
+      <button class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Perfil</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       TELA 4: HISTÓRICO
+  ══════════════════════════════════════ -->
+  <div class="screen" id="screen-hist">
+    <div class="status-bar">
+      <span>9:55</span>
+      <div class="status-icons">
+        <div class="signal-bars">
+          <span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span><span style="height:13px"></span>
+        </div>
+      </div>
+    </div>
+    <div class="topbar">
+      <div class="topbar-row">
+        <div>
+          <h1 style="font-size:20px;font-weight:600;letter-spacing:-0.3px">Histórico</h1>
+          <div class="sub">Todas as verificações</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <div class="section-title">Hoje</div>
+      <div id="histList">
+        <div class="hist-item">
+          <div class="hist-icon ok">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="hist-info">
+            <div class="hist-title">Fundação — Galpão KL</div>
+            <div class="hist-meta">Aprovado por Roberto · 6 fotos</div>
+            <div class="hist-time">09:20 · -30.035°, -51.226°</div>
+          </div>
+        </div>
+        <div class="hist-item">
+          <div class="hist-icon ok">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="hist-info">
+            <div class="hist-title">Elétrica — Comercial Bela Vista</div>
+            <div class="hist-meta">Aprovado por Roberto · 4 fotos</div>
+            <div class="hist-time">08:45 · -30.028°, -51.218°</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:20px">Ontem</div>
+      <div class="hist-item">
+        <div class="hist-icon pend">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+        <div class="hist-info">
+          <div class="hist-title">Alvenaria — Vila Nova A</div>
+          <div class="hist-meta">Pendência reportada · retrabalho solicitado</div>
+          <div class="hist-time">16:10 · -30.031°, -51.230°</div>
+        </div>
+      </div>
+      <div class="hist-item">
+        <div class="hist-icon ok">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="hist-info">
+          <div class="hist-title">Contrapiso — Vila Nova A</div>
+          <div class="hist-meta">Aprovado por Roberto · 5 fotos</div>
+          <div class="hist-time">14:22 · -30.031°, -51.230°</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="goObras()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Obras</span>
+      </button>
+      <button class="nav-item" onclick="goAlert()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Alertas</span>
+      </button>
+      <button class="nav-item active" onclick="goHist()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Histórico</span>
+      </button>
+      <button class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Perfil</span>
+      </button>
+    </nav>
+  </div>
+
+</div>
+
+<script>
+  let photoCount = 2;
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+  function goObras()    { showScreen('screen-obras'); }
+  function goChecklist(){ showScreen('screen-checklist'); }
+  function goAlert()    { showScreen('screen-alertas'); }
+  function goHist()     { showScreen('screen-hist'); }
+
+  function toggleCheck(el) {
+    el.classList.toggle('checked');
+  }
+
+  function simPhoto(slot) {
+    if (slot.classList.contains('filled')) return;
+    slot.classList.add('filled');
+    slot.querySelector('span').textContent = 'Foto adicionada';
+    photoCount++;
+    document.getElementById('photoCount').textContent =
+      photoCount + ' de 4 fotos · GPS ativo · -30.031°, -51.230°';
+    showToast('Foto registrada com GPS');
+  }
+
+  function submitChecklist() {
+    const items = document.querySelectorAll('#checkList .check-item');
+    const checked = document.querySelectorAll('#checkList .check-item.checked').length;
+    if (checked < items.length) {
+      showToast('Marque todos os itens antes de enviar');
+      return;
+    }
+    showToast('Enviado! Gestor notificado.');
+    setTimeout(() => goAlert(), 1200);
+  }
+
+  function approveNotif(id, msg) {
+    const card = document.getElementById(id);
+    card.style.transition = 'all 0.3s';
+    card.style.opacity = '0';
+    card.style.transform = 'translateX(40px)';
+    showToast('Etapa aprovada com sucesso');
+
+    const hist = document.getElementById('histList');
+    const now = new Date();
+    const timeStr = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+    const item = document.createElement('div');
+    item.className = 'hist-item';
+    item.innerHTML = `
+      <div class="hist-icon ok">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div class="hist-info">
+        <div class="hist-title">Alvenaria — Vila Nova B</div>
+        <div class="hist-meta">Aprovado por você agora</div>
+        <div class="hist-time">${timeStr} · recém aprovado</div>
+      </div>`;
+    hist.prepend(item);
+    setTimeout(() => card.remove(), 300);
+  }
+
+  function rejectNotif(id) {
+    showToast('Rejeição enviada ao responsável');
+    const card = document.getElementById(id);
+    card.style.transition = 'all 0.3s';
+    card.style.opacity = '0';
+    card.style.transform = 'translateX(-40px)';
+    setTimeout(() => card.remove(), 300);
+  }
+
+  function openModal()  { document.getElementById('pendModal').classList.add('open'); }
+  function closeModal() { document.getElementById('pendModal').classList.remove('open'); }
+  function sendPend()   { closeModal(); showToast('Pendência reportada'); }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+</script>
+</body>
+</html>
